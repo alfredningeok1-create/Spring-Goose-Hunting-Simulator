@@ -40,7 +40,7 @@ const blindMesh=new THREE.Mesh(new THREE.CylinderGeometry(2.8,3.2,.45,32),new TH
 const decoyGroup=new THREE.Group();scene.add(decoyGroup);
 function gooseModel(scale=1){const g=new THREE.Group();const white=new THREE.MeshStandardMaterial({color:0xf7f8f4,roughness:.85}),black=new THREE.MeshStandardMaterial({color:0x202a30,roughness:.8});const body=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),white);body.scale.set(1,.62,1.45);g.add(body);const neck=new THREE.Mesh(new THREE.CylinderGeometry(.105,.15,.65,8),black);neck.position.set(0,.43,.3);neck.rotation.x=-.35;g.add(neck);const head=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),black);head.position.set(0,.78,.4);g.add(head);const beak=new THREE.Mesh(new THREE.ConeGeometry(.09,.24,8),new THREE.MeshStandardMaterial({color:0xd18a35}));beak.rotation.x=-Math.PI/2;beak.position.set(0,.77,.59);g.add(beak);const wingGeo=new THREE.BoxGeometry(.62,.07,.85);for(const s of [-1,1]){const w=new THREE.Mesh(wingGeo,white);w.position.set(s*.38,.13,0);w.name='wing';g.add(w)}g.scale.setScalar(scale);g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
 const geese=[];const flocks=[];
-for(let f=0;f<6;f++){const flock={members:[],x:(Math.random()-.5)*270,z:-100-Math.random()*260,y:24+Math.random()*28,dir:Math.random()<.5?-1:1,phase:Math.random()*6.28};flocks.push(flock);for(let j=0;j<5+Math.floor(Math.random()*7);j++){const bird=gooseModel(.72+Math.random()*.28);scene.add(bird);flock.members.push({mesh:bird,offset:(j-(5+Math.floor(Math.random()*7))/2)*2.6})}}
+for(let f=0;f<6;f++){const flock={members:[],x:(Math.random()-.5)*270,z:-100-Math.random()*260,y:24+Math.random()*28,dir:Math.random()<.5?-1:1,phase:Math.random()*6.28,state:'passing',orbit:Math.random()*6.28,landTimer:0,landX:0,landZ:0};flocks.push(flock);for(let j=0;j<5+Math.floor(Math.random()*7);j++){const bird=gooseModel(.72+Math.random()*.28);scene.add(bird);flock.members.push({mesh:bird,offset:(j-(5+Math.floor(Math.random()*7))/2)*2.6})}}
 function placeDecoy(){const d=gooseModel(.95);d.position.set(player.x+(Math.random()-.5)*7,.05,player.z-5+(Math.random()-.5)*7);d.rotation.y=Math.random()*6.28;decoyGroup.add(d);decoys++;say('Goose decoy placed.');}
 function fireShotgun(){if(!shotgunReady)return;if(shells<=0){say('Empty. Press R to reload.');return}shells--;shots++;shotgunReady=false;setTimeout(()=>shotgunReady=true,850);let hit=null,best=Infinity;const aim=new THREE.Vector3(-Math.sin(player.yaw)*Math.cos(player.pitch),Math.sin(player.pitch),-Math.cos(player.yaw)*Math.cos(player.pitch));for(const flock of flocks){for(const b of flock.members){const delta=b.mesh.position.clone().sub(camera.position);const along=delta.dot(aim);if(along>0&&along<75){const miss=delta.clone().sub(aim.clone().multiplyScalar(along)).length();if(miss<2.6&&along<best){best=along;hit=b}}}}if(hit){hit.mesh.visible=false;say('Goose hit! The flock is scattering.');for(const flock of flocks){if(flock.members.includes(hit)){flock.x+=Math.sign(flock.x-player.x||1)*35;flock.z-=35}}}else{say('Shot fired — the flock flares away.');for(const flock of flocks){if(Math.hypot(flock.x-player.x,flock.z-player.z)<120){flock.x+=Math.sign(flock.x-player.x||1)*22;flock.z-=18}}}}\nfunction useItem(){if(selected===1){if(player.onSled){say('Get off the snowmobile to dig.');return}blind=Math.min(100,blind+8);blindMesh.visible=true;blindMesh.position.set(player.x,.08,player.z);blindMesh.scale.set(1+blind/85,.28,1+blind/85);say(blind===100?'Snow blind finished!':'Digging snow... '+blind+'%');}else if(selected===2){if(player.onSled){say('Dismount to set decoys.');return}placeDecoy()}else if(selected===3){calling=5;say('You sound the goose caller. Flocks hear it nearby.')}else{fireShotgun()}} 
 addEventListener('keydown',e=>{keys[e.code]=true;if(['Digit1','Digit2','Digit3','Digit4'].includes(e.code)){selected=Number(e.code.slice(-1));document.querySelectorAll('.slot').forEach(s=>s.classList.toggle('active',Number(s.dataset.slot)===selected))}if(e.code==='KeyE'){player.onSled=!player.onSled;say(player.onSled?'Mounted snowmobile.':'Dismounted.');}if(e.code==='KeyC'){calling=5;say('You sound the goose caller.')}if(e.code==='KeyR'){if(shells<5){shells=5;say('Shotgun reloaded.')}else say('Shotgun is already full.')}if(e.code==='KeyF'&&selected===1){useItem()}if(e.code==='KeyH'){if(blind>=40&&Math.hypot(player.x-blindMesh.position.x,player.z-blindMesh.position.z)<5)say('You are tucked down in the snow blind.');else say('Dig a deeper blind and stand close to it to hide.')}});
@@ -54,8 +54,42 @@ if(mouseDown&&document.pointerLockElement===renderer.domElement&&selected===1&&n
 const targetY=player.onSled?2.0:(blind>0&&Math.hypot(player.x-blindMesh.position.x,player.z-blindMesh.position.z)<4&&blind>=40?1.05:1.7);
 camera.position.set(player.x,targetY,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 if(calling>0)calling-=dt;
-let near=0;for(const flock of flocks){const attracted=calling>0||decoys>0;const targetX=player.x+(flock.x<player.x?-1:1)*25;flock.x+=(targetX-flock.x)*dt*(attracted?.055:.012);flock.z+=(player.z-85-flock.z)*dt*(attracted?.025:.006);flock.phase+=dt*5;for(const b of flock.members){const m=b.mesh;m.position.set(flock.x+b.offset,flock.y+Math.sin(flock.phase+b.offset)*1.5,flock.z+Math.cos(flock.phase+b.offset)*2);m.rotation.y=flock.dir<0?Math.PI:0;for(const w of m.children)if(w.name==='wing')w.rotation.z=Math.sin(flock.phase+b.offset)*.55;}if(Math.hypot(flock.x-player.x,flock.z-player.z)<100)near++}
-status.innerHTML='Equipment: '+(['','Shovel','Decoys','Goose caller','Shotgun'][selected])+'<br>Blind depth: '+blind+'%<br>Decoys placed: '+decoys+'<br>Flocks nearby: '+near+(player.onSled?'<br>Snowmobile: mounted':'')+'<br>12 GA shells: '+shells+'<br>Shots fired: '+shots;
+let near=0;for(const flock of flocks){
+ const distance=Math.hypot(flock.x-player.x,flock.z-player.z);
+ const canAttract=(calling>0||decoys>0)&&distance<230;
+ if(flock.state==='landed'){
+   flock.landTimer-=dt;
+   flock.x+=(flock.landX-flock.x)*Math.min(1,dt*1.8);flock.z+=(flock.landZ-flock.z)*Math.min(1,dt*1.8);
+   if(flock.landTimer<=0){flock.state='departing';flock.y=3;flock.z-=8}
+ }else if(flock.state==='departing'){
+   flock.x+=Math.sign(flock.x-player.x||1)*dt*24;flock.z-=dt*28;flock.y+=dt*5;
+   if(flock.y>25){flock.state='passing';flock.y=28+Math.random()*16}
+ }else if(canAttract){
+   flock.state='circling';flock.orbit+=dt*(.25+f*.025);
+   const radius=calling>0?42:30;
+   const tx=player.x+Math.cos(flock.orbit)*radius,tz=player.z+Math.sin(flock.orbit)*radius;
+   flock.x+=(tx-flock.x)*Math.min(1,dt*.22);flock.z+=(tz-flock.z)*Math.min(1,dt*.22);
+   flock.y+=(18-flock.y)*Math.min(1,dt*.12);
+   if(decoys>0&&distance<52&&Math.random()<dt*.018){flock.state='landing';flock.landX=player.x+(Math.random()-.5)*18;flock.landZ=player.z-10+(Math.random()-.5)*18}
+ }else{
+   if(flock.state==='circling')flock.state='passing';
+   flock.x+=flock.dir*dt*9;flock.z+=dt*13;flock.y+=(34-flock.y)*Math.min(1,dt*.08);
+   if(flock.z>player.z+180||Math.abs(flock.x-player.x)>300){flock.x=player.x+(Math.random()-.5)*280;flock.z=player.z-260-Math.random()*100;flock.y=26+Math.random()*26;flock.state='passing'}
+ }
+ if(flock.state==='landing'){flock.y=Math.max(1,flock.y-dt*13);if(flock.y<=1.1){flock.y=1.1;flock.state='landed';flock.landTimer=12+Math.random()*18;say('Geese are settling into your decoy spread!')}}
+ flock.phase+=dt*5;
+ for(const [index,b] of flock.members.entries()){
+   const m=b.mesh;const formation=(index-(flock.members.length-1)/2)*2.7;
+   const landed=flock.state==='landed'||flock.state==='landing';
+   const ox=landed?formation:formation+Math.sin(flock.phase*.35+index)*1.5;
+   const oz=landed?(index%3)*2.1:Math.cos(flock.phase*.5+index)*2;
+   m.position.set(flock.x+ox,flock.y+(landed?0:Math.sin(flock.phase+index)*1.2),flock.z+oz);
+   m.rotation.y=flock.state==='circling'?Math.atan2(player.x-flock.x,player.z-flock.z):(flock.dir<0?Math.PI:0);
+   for(const w of m.children)if(w.name==='wing')w.rotation.z=landed?0:Math.sin(flock.phase+index)*.55;
+ }
+ if(distance<100)near++;
+}
+status.innerHTML='Equipment: '+(['','Shovel','Decoys','Goose caller','Shotgun'][selected])+'<br>Blind depth: '+blind+'%<br>Decoys placed: '+decoys+'<br>Flocks nearby: '+near+(player.onSled?'<br>Snowmobile: mounted':'')+'<br>12 GA shells: '+shells+'<br>Shots fired: '+shots+'<br>Flock behavior: '+(flocks.some(f=>f.state==='landed')?'Geese landed':flocks.some(f=>f.state==='circling'||f.state==='landing')?'Circling in':'Passing');
 renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
