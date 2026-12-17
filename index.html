@@ -24,7 +24,7 @@ const sun=new THREE.DirectionalLight(0xfff0cf,3.0);sun.position.set(-115,155,85)
 const snowCanvas=document.createElement('canvas');snowCanvas.width=snowCanvas.height=512;const snowCtx=snowCanvas.getContext('2d');snowCtx.fillStyle='#edf4f7';snowCtx.fillRect(0,0,512,512);const snowPixels=snowCtx.createImageData(512,512);for(let i=0;i<snowPixels.data.length;i+=4){const n=(Math.random()-.5)*11;snowPixels.data[i]=238+n;snowPixels.data[i+1]=245+n;snowPixels.data[i+2]=249+n;snowPixels.data[i+3]=255;}snowCtx.putImageData(snowPixels,0,0);for(let i=0;i<950;i++){const x=Math.random()*512,y=Math.random()*512; snowCtx.strokeStyle=Math.random()>.5?'rgba(255,255,255,.20)':'rgba(155,181,196,.10)';snowCtx.lineWidth=.5+Math.random()*1.5;snowCtx.beginPath();snowCtx.moveTo(x,y);snowCtx.lineTo(x+3+Math.random()*13,y-1+Math.random()*3);snowCtx.stroke();}
 const snowTexture=new THREE.CanvasTexture(snowCanvas);snowTexture.wrapS=snowTexture.wrapT=THREE.RepeatWrapping;snowTexture.repeat.set(34,34);snowTexture.colorSpace=THREE.SRGBColorSpace;
 const snowMat=new THREE.MeshStandardMaterial({color:0xffffff,map:snowTexture,roughness:1});
-const groundGeo=new THREE.PlaneGeometry(1000,1000,400,400);const gp=groundGeo.attributes.position;for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getY(i);const broad=Math.sin(x*.018+Math.cos(z*.012))*.28+Math.cos(z*.023-x*.009)*.22;const ripple=Math.sin(x*.075+z*.032)*.025+Math.cos(z*.062-x*.041)*.02;gp.setZ(i,broad+ripple);}groundGeo.computeVertexNormals();const groundBaseHeights=Float32Array.from(gp.array.filter((v,i)=>i%3===2));const ground=new THREE.Mesh(groundGeo,snowMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const groundGeo=new THREE.PlaneGeometry(1000,1000,800,800);const gp=groundGeo.attributes.position;for(let i=0;i<gp.count;i++){const x=gp.getX(i),z=gp.getY(i);const broad=Math.sin(x*.018+Math.cos(z*.012))*.28+Math.cos(z*.023-x*.009)*.22;const ripple=Math.sin(x*.075+z*.032)*.025+Math.cos(z*.062-x*.041)*.02;gp.setZ(i,broad+ripple);}groundGeo.computeVertexNormals();const groundBaseHeights=new Float32Array(gp.count);for(let i=0;i<gp.count;i++)groundBaseHeights[i]=gp.getZ(i);const ground=new THREE.Mesh(groundGeo,snowMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 snowMat.bumpMap=snowTexture;snowMat.bumpScale=.018;
 const trailCanvas=document.createElement('canvas');trailCanvas.width=trailCanvas.height=2048;const trailCtx=trailCanvas.getContext('2d');
 const trailTexture=new THREE.CanvasTexture(trailCanvas);trailTexture.colorSpace=THREE.SRGBColorSpace;trailTexture.anisotropy=4;
@@ -120,11 +120,11 @@ const shovelHandle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.25,7),n
 const shovelBlade=new THREE.Mesh(new THREE.BoxGeometry(.25,.32,.055),cargoMetalMat);shovelBlade.position.set(.98,.28,.35);shovelBlade.rotation.z=.9;tow.add(shovelBlade);
 // A fixed snow-pit blind: recessed floor, inner snow wall and raised berm.
 const blindMesh=new THREE.Group();blindMesh.visible=false;scene.add(blindMesh);
-const pitFloor=new THREE.Mesh(new THREE.CircleGeometry(1.75,48),new THREE.MeshStandardMaterial({color:0x8babbc,roughness:1}));
+const pitFloor=new THREE.Mesh(new THREE.CircleGeometry(2.15,64),new THREE.MeshStandardMaterial({color:0x718b9a,roughness:1}));
 pitFloor.rotation.x=-Math.PI/2;pitFloor.position.y=-.15;blindMesh.add(pitFloor);
-const pitWall=new THREE.Mesh(new THREE.CylinderGeometry(1.85,2.05,1,48,1,true),new THREE.MeshStandardMaterial({color:0xdce8ef,roughness:1,side:THREE.DoubleSide}));
+const pitWall=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.35,1,64,1,true),new THREE.MeshStandardMaterial({color:0xdce8ef,roughness:1,side:THREE.DoubleSide}));
 pitWall.position.y=-.5;blindMesh.add(pitWall);
-const pitRim=new THREE.Mesh(new THREE.TorusGeometry(2.15,.34,10,64),new THREE.MeshStandardMaterial({color:0xe5eef4,roughness:1}));
+const pitRim=new THREE.Mesh(new THREE.TorusGeometry(2.45,.28,12,72),new THREE.MeshStandardMaterial({color:0xe5eef4,roughness:1}));
 pitRim.rotation.x=Math.PI/2;pitRim.position.y=.06;blindMesh.add(pitRim);
 const pitSnowLumpMat=new THREE.MeshStandardMaterial({color:0xf3f7fa,roughness:1});
 for(let i=0;i<18;i++){const a=i/18*Math.PI*2,lump=new THREE.Mesh(new THREE.SphereGeometry(.48,10,8),pitSnowLumpMat);lump.scale.set(1,.48,.8);lump.position.set(Math.cos(a)*2.12,.04,Math.sin(a)*2.12);blindMesh.add(lump)}
@@ -151,7 +151,7 @@ for(let i=0;i<24;i++){
  chunk.scale.set(.01,.01,.01);chunk.rotation.set(Math.random(),Math.random(),Math.random());
  spoilBerm.add(chunk);bermScatter.push({mesh:chunk,scale:.35+Math.random()*.65});
 }
-function updateBlindGeometry(){const depth=.2+blind/100*1.05;pitFloor.position.y=-depth;pitWall.scale.y=depth;pitWall.position.y=-depth/2;pitRim.position.y=.04;const growth=blind/100;for(const mound of bermMounds){const s=.12+growth*.88;mound.mesh.scale.set(mound.sx*s,mound.sy*s,mound.sz*s);mound.mesh.position.y=mound.sy*s*.42;}for(const chunk of bermScatter){const s=growth*chunk.scale;chunk.mesh.scale.setScalar(s);}if(blindStarted){const p=groundGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i),dist=Math.hypot(x-blindMesh.position.x,z-blindMesh.position.z);const t=THREE.MathUtils.clamp(dist/3.15,0,1),smooth=t*t*(3-2*t);p.setZ(i,groundBaseHeights[i]-depth*(1-smooth));}p.needsUpdate=true;groundGeo.computeVertexNormals();}}
+function updateBlindGeometry(){const depth=.25+blind/100*1.35;pitFloor.position.y=-depth;pitWall.scale.y=depth;pitWall.position.y=-depth/2;pitRim.position.y=.04;const growth=blind/100;for(const mound of bermMounds){const s=.12+growth*.88;mound.mesh.scale.set(mound.sx*s,mound.sy*s,mound.sz*s);mound.mesh.position.y=mound.sy*s*.42;}for(const chunk of bermScatter){const s=growth*chunk.scale;chunk.mesh.scale.setScalar(s);}if(blindStarted){const p=groundGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i),dist=Math.hypot(x-blindMesh.position.x,z-blindMesh.position.z);const t=THREE.MathUtils.clamp(dist/4.8,0,1),smooth=t*t*(3-2*t);const bowl=1-smooth;p.setZ(i,groundBaseHeights[i]-depth*bowl);}p.needsUpdate=true;groundGeo.computeVertexNormals();ground.computeBoundingSphere();}}
 // First-person shovel prop with a pivot so the blade swings through a digging arc.
 const shovelTool=new THREE.Group();const shovelPivot=new THREE.Group();shovelTool.add(shovelPivot);
 const woodGrip=new THREE.MeshStandardMaterial({color:0x806044,roughness:.85}),steelBlade=new THREE.MeshStandardMaterial({color:0x87959d,metalness:.72,roughness:.34});
