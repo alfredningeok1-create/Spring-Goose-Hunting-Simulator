@@ -218,7 +218,7 @@ let near=0;for(const flock of flocks){
  }
  if(distance<100)near++;
 }
-status.innerHTML='Equipment: '+(['','Shovel','Decoys','Goose caller','Shotgun'][selected])+<br>Blind depth: '+blind+'%'+(hiddenInBlind?'<br>Concealment: hidden':'')+'<br>Decoys placed: '+decoys+'<br>Flocks nearby: '+near+(player.onSled?'<br>Snowmobile: mounted':'')+'<br>12 GA shells: '+shells+'<br>Shots fired: '+shots+'<br>Flock behavior: '+(flocks.some(f=>f.state==='landed')?'Geese landed':flocks.some(f=>f.state==='circling'||f.state==='landing')?'Circling in':'Passing');
+status.innerHTML='Equipment: '+(['','Shovel','Decoys','Goose caller','Shotgun'][selected])+'<br>Blind depth: '+blind+'%'+(hiddenInBlind?'<br>Concealment: hidden':'')+'<br>Decoys placed: '+decoys+'<br>Flocks nearby: '+near+(player.onSled?'<br>Snowmobile: mounted':'')+'<br>12 GA shells: '+shells+'<br>Shots fired: '+shots+'<br>Flock behavior: '+(flocks.some(f=>f.state==='landed')?'Geese landed':flocks.some(f=>f.state==='circling'||f.state==='landing')?'Circling in':'Passing');
 refreshTrailTexture();renderer.render(scene,camera)}
 requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
