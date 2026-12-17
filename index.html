@@ -120,21 +120,21 @@ const shovelHandle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.25,7),n
 const shovelBlade=new THREE.Mesh(new THREE.BoxGeometry(.25,.32,.055),cargoMetalMat);shovelBlade.position.set(.98,.28,.35);shovelBlade.rotation.z=.9;tow.add(shovelBlade);
 // A fixed snow-pit blind: recessed floor, inner snow wall and raised berm.
 const blindMesh=new THREE.Group();blindMesh.visible=false;scene.add(blindMesh);
-const pitFloor=new THREE.Mesh(new THREE.CircleGeometry(2.15,64),new THREE.MeshStandardMaterial({color:0x718b9a,roughness:1}));
+const pitFloor=new THREE.Mesh(new THREE.CircleGeometry(1.82,96),new THREE.MeshStandardMaterial({color:0x718b9a,roughness:1}));
 pitFloor.rotation.x=-Math.PI/2;pitFloor.position.y=-.15;blindMesh.add(pitFloor);
-const pitWall=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.35,1,64,1,true),new THREE.MeshStandardMaterial({color:0xdce8ef,roughness:1,side:THREE.DoubleSide}));
+const pitWall=new THREE.Mesh(new THREE.CylinderGeometry(1.86,1.98,1,96,1,true),new THREE.MeshStandardMaterial({color:0xdce8ef,roughness:1,side:THREE.DoubleSide}));
 pitWall.position.y=-.5;blindMesh.add(pitWall);
-const pitRim=new THREE.Mesh(new THREE.TorusGeometry(2.45,.28,12,72),new THREE.MeshStandardMaterial({color:0xe5eef4,roughness:1}));
+const pitRim=new THREE.Mesh(new THREE.TorusGeometry(2.12,.24,16,96),new THREE.MeshStandardMaterial({color:0xe5eef4,roughness:1}));
 pitRim.rotation.x=Math.PI/2;pitRim.position.y=.06;blindMesh.add(pitRim);
 const pitSnowLumpMat=new THREE.MeshStandardMaterial({color:0xf3f7fa,roughness:1});
-for(let i=0;i<18;i++){const a=i/18*Math.PI*2,lump=new THREE.Mesh(new THREE.SphereGeometry(.48,10,8),pitSnowLumpMat);lump.scale.set(1,.48,.8);lump.position.set(Math.cos(a)*2.12,.04,Math.sin(a)*2.12);blindMesh.add(lump)}
+for(let i=0;i<18;i++){const a=i/18*Math.PI*2,lump=new THREE.Mesh(new THREE.SphereGeometry(.48,10,8),pitSnowLumpMat);lump.scale.set(1,.48,.8);lump.position.set(Math.cos(a)*1.9,.04,Math.sin(a)*1.9);blindMesh.add(lump)}
 // Uneven spoil berm built from individual snow mounds around the pit.
 const spoilBerm=new THREE.Group();blindMesh.add(spoilBerm);
 const bermMounds=[];
 const bermColors=[0xf4f8fb,0xeaf2f7,0xf8fafc];
 for(let i=0;i<36;i++){
  const a=i/36*Math.PI*2+(Math.random()-.5)*.12;
- const radius=2.45+Math.random()*.48;
+ const radius=2.25+Math.random()*.55;
  const mound=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),new THREE.MeshStandardMaterial({color:bermColors[i%bermColors.length],roughness:1}));
  const sx=.42+Math.random()*.38,sy=.18+Math.random()*.18,sz=.48+Math.random()*.42;
  mound.position.set(Math.cos(a)*radius,sy*.35,Math.sin(a)*radius);
@@ -151,7 +151,27 @@ for(let i=0;i<24;i++){
  chunk.scale.set(.01,.01,.01);chunk.rotation.set(Math.random(),Math.random(),Math.random());
  spoilBerm.add(chunk);bermScatter.push({mesh:chunk,scale:.35+Math.random()*.65});
 }
-function updateBlindGeometry(){const depth=.25+blind/100*1.35;pitFloor.position.y=-depth;pitWall.scale.y=depth;pitWall.position.y=-depth/2;pitRim.position.y=.04;const growth=blind/100;for(const mound of bermMounds){const s=.12+growth*.88;mound.mesh.scale.set(mound.sx*s,mound.sy*s,mound.sz*s);mound.mesh.position.y=mound.sy*s*.42;}for(const chunk of bermScatter){const s=growth*chunk.scale;chunk.mesh.scale.setScalar(s);}if(blindStarted){const p=groundGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i),dist=Math.hypot(x-blindMesh.position.x,z-blindMesh.position.z);const t=THREE.MathUtils.clamp(dist/4.8,0,1),smooth=t*t*(3-2*t);const bowl=1-smooth;p.setZ(i,groundBaseHeights[i]-depth*bowl);}p.needsUpdate=true;groundGeo.computeVertexNormals();ground.computeBoundingSphere();}}
+function groundHeightAt(x,z){return Math.sin(x*.018+Math.cos(z*.012))*.42+Math.cos(z*.023-x*.009)*.34+Math.sin(x*.075+z*.032)*.035+Math.cos(z*.062-x*.041)*.028;}
+function updateBlindGeometry(){
+ const depth=.18+blind/100*1.52, floorRadius=1.82, edgeRadius=5.15;
+ const centerHeight=groundHeightAt(blindMesh.position.x,blindMesh.position.z);
+ pitFloor.position.y=-depth+.025;pitWall.scale.y=depth;pitWall.position.y=-depth/2;
+ pitRim.position.y=.035;
+ const growth=blind/100;
+ for(const mound of bermMounds){const s=.12+growth*.88;mound.mesh.scale.set(mound.sx*s,mound.sy*s,mound.sz*s);mound.mesh.position.y=mound.sy*s*.42;}
+ for(const chunk of bermScatter){const s=growth*chunk.scale;chunk.mesh.scale.setScalar(s);}
+ if(blindStarted){
+  const p=groundGeo.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),z=-p.getY(i),dist=Math.hypot(x-blindMesh.position.x,z-blindMesh.position.z);
+   const t=THREE.MathUtils.clamp((dist-floorRadius)/(edgeRadius-floorRadius),0,1);
+   const smooth=t*t*(3-2*t),bowl=1-smooth;
+   p.setZ(i,groundBaseHeights[i]-depth*bowl);
+  }
+  p.needsUpdate=true;groundGeo.computeVertexNormals();ground.computeBoundingSphere();
+  blindMesh.position.y=centerHeight;
+ }
+}
 // First-person model based on the user's blue-handled, wide metal snow shovel reference.
 const shovelTool=new THREE.Group(),shovelPivot=new THREE.Group();shovelTool.add(shovelPivot);
 const blueHandleMat=new THREE.MeshStandardMaterial({color:0x0756b5,roughness:.48,metalness:.08});
@@ -180,7 +200,7 @@ function dumpLoadedSnow(){
 }
 const snowParticles=[];
 function throwSnow(){const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));for(let i=0;i<15;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.045+Math.random()*.085,7,6),snowBurstMat);p.position.set(player.x+forward.x*.9+(Math.random()-.5)*.42,.08+Math.random()*.16,player.z+forward.z*.9+(Math.random()-.5)*.42);p.userData.velocity=new THREE.Vector3(forward.x*(1.1+Math.random()*1.6)+right.x*(Math.random()-.5)*1.5,.7+Math.random()*1.8,forward.z*(1.1+Math.random()*1.6)+right.z*(Math.random()-.5)*1.5);p.userData.life=.7+Math.random()*.45;scene.add(p);snowParticles.push(p)}}
-function animateShovel(){if(shovelAnimating)return;shovelAnimating=true;shovelSwing=0;}
+function animateShovel(){if(shovelAnimating)return;shovelAnimating=true;shovelSwing=0;shovelPivot.rotation.set(.08,0,0);}
 const decoyGroup=new THREE.Group();scene.add(decoyGroup);
 function gooseModel(scale=1){const g=new THREE.Group();const white=new THREE.MeshStandardMaterial({color:0xf7f8f4,roughness:.85}),black=new THREE.MeshStandardMaterial({color:0x202a30,roughness:.8});const body=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),white);body.scale.set(1,.62,1.45);g.add(body);const neck=new THREE.Mesh(new THREE.CylinderGeometry(.105,.15,.65,8),black);neck.position.set(0,.43,.3);neck.rotation.x=-.35;g.add(neck);const head=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),black);head.position.set(0,.78,.4);g.add(head);const beak=new THREE.Mesh(new THREE.ConeGeometry(.09,.24,8),new THREE.MeshStandardMaterial({color:0xd18a35}));beak.rotation.x=-Math.PI/2;beak.position.set(0,.77,.59);g.add(beak);const wingGeo=new THREE.BoxGeometry(.62,.07,.85);for(const s of [-1,1]){const w=new THREE.Mesh(wingGeo,white);w.position.set(s*.38,.13,0);w.name='wing';g.add(w)}g.scale.setScalar(scale);g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
 const geese=[];const flocks=[];
@@ -197,7 +217,7 @@ addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domEl
 document.querySelector('#startBtn').addEventListener('click',()=>{initGameAudio();try{renderer.domElement.requestPointerLock()}catch(e){console.warn('Pointer lock unavailable:',e)}});
 renderer.domElement.addEventListener('click',()=>{if(document.querySelector('#start').style.display==='none'&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock()});
 let last=performance.now(),lastFootstep=0,lastTrackStamp=0;function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;const forward=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));const right=new THREE.Vector3(Math.cos(player.yaw),0,-Math.sin(player.yaw));let move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyD)move.add(right);if(keys.KeyA)move.sub(right);if(move.lengthSq())move.normalize();const speed=player.onSled?22:(keys.ShiftLeft?8:4.5);player.x+=move.x*speed*dt;player.z+=move.z*speed*dt;if(move.lengthSq()>0&&!player.onSled&&now-lastFootstep>(keys.ShiftLeft?390:520)){playFootstepSound();addBootPrint(player.x,player.z,player.yaw);lastFootstep=now;}if(player.onSled){sled.position.set(player.x,0,player.z);sled.rotation.y=player.yaw;if(move.lengthSq()>0&&now-lastTrackStamp>95){addSnowmobileTracks(player.x,player.z,player.yaw);lastTrackStamp=now;}tow.position.set(player.x+Math.sin(player.yaw)*3,0,player.z+Math.cos(player.yaw)*3);tow.rotation.y=player.yaw}
-shovelTool.visible=selected===1&&!player.onSled;if(shovelAnimating){shovelSwing+=dt*7.5;const t=Math.min(shovelSwing/1.0,1);shovelPivot.rotation.x=-.12-Math.sin(t*Math.PI)*1.05;shovelPivot.rotation.z=-.12+Math.sin(t*Math.PI)*.22;if(t>=1){shovelAnimating=false;shovelPivot.rotation.set(0,0,0)}}for(let i=snowParticles.length-1;i>=0;i--){const p=snowParticles[i];p.userData.life-=dt;p.userData.velocity.y-=5.8*dt;p.position.addScaledVector(p.userData.velocity,dt);p.scale.multiplyScalar(Math.max(.01,1-dt*1.3));if(p.userData.life<=0){scene.remove(p);p.geometry.dispose();snowParticles.splice(i,1)}}if(mouseDown&&selected===1&&document.pointerLockElement===renderer.domElement&&now-(animate.lastDig||0)>420){useItem();animate.lastDig=now}
+shovelTool.visible=selected===1&&!player.onSled;if(shovelAnimating){shovelSwing+=dt*2.7;const t=Math.min(shovelSwing,1);const drive=t<.42?t/.42:(t<.62?1-(t-.42)/.20:0);const lift=t<.62?Math.sin(Math.min(1,t/.62)*Math.PI)*.22:Math.max(0,1-(t-.62)/.38)*.12;shovelPivot.rotation.x=.08-drive*.92+lift;shovelPivot.rotation.z=-.10+drive*.16;shovelPivot.position.y=-drive*.10+lift*.35;if(t>=1){shovelAnimating=false;shovelPivot.rotation.set(0,0,0);shovelPivot.position.set(0,0,0)}}for(let i=snowParticles.length-1;i>=0;i--){const p=snowParticles[i];p.userData.life-=dt;p.userData.velocity.y-=5.8*dt;p.position.addScaledVector(p.userData.velocity,dt);p.scale.multiplyScalar(Math.max(.01,1-dt*1.3));if(p.userData.life<=0){scene.remove(p);p.geometry.dispose();snowParticles.splice(i,1)}}if(mouseDown&&selected===1&&document.pointerLockElement===renderer.domElement&&now-(animate.lastDig||0)>420){useItem();animate.lastDig=now}
 const inPit=blindStarted&&Math.hypot(player.x-blindMesh.position.x,player.z-blindMesh.position.z)<1.65;const targetY=player.onSled?2.0:(hiddenInBlind&&inPit?Math.max(.48,1.7-blind/100*1.05):1.7);if(hiddenInBlind&&!inPit){hiddenInBlind=false;say('You stepped out of the snow pit.');}
 camera.position.set(player.x,targetY,player.z);camera.rotation.order='YXZ';camera.rotation.y=player.yaw;camera.rotation.x=player.pitch;
 if(calling>0)calling-=dt;
