@@ -166,7 +166,7 @@ const scoopBase=new THREE.Mesh(new THREE.BoxGeometry(.52,.48,.065),steelBlade);s
 for(const side of [-1,1]){const lip=new THREE.Mesh(new THREE.BoxGeometry(.055,.48,.14),steelBlade);lip.position.set(side*.235,-.77,.085);lip.rotation.x=-.12;shovelPivot.add(lip);}
 const scoopFront=new THREE.Mesh(new THREE.BoxGeometry(.52,.055,.13),steelBlade);scoopFront.position.set(0,-1.005,.085);shovelPivot.add(scoopFront);
 const scoopSnow=new THREE.Mesh(new THREE.SphereGeometry(.19,12,9),new THREE.MeshStandardMaterial({color:0xf7fbff,roughness:1}));scoopSnow.scale.set(1.25,.35,1.45);scoopSnow.position.set(0,-.72,.11);scoopSnow.visible=false;shovelPivot.add(scoopSnow);
-shovelTool.position.set(.5,-.48,-.82);shovelTool.rotation.set(-.12,-.12,-.12);camera.add(shovelTool);shovelTool.visible=false;
+shovelTool.scale.setScalar(.78);shovelTool.position.set(.52,-.18,-.72);shovelTool.rotation.set(.18,-.16,-.10);camera.add(shovelTool);shovelTool.visible=false;
 let shovelSwing=0,shovelAnimating=false,lastShovelDig=0,shovelLoad=0;
 const dumpedSnow=new THREE.Group();scene.add(dumpedSnow);
 function dumpLoadedSnow(){
