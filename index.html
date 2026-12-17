@@ -153,12 +153,12 @@ for(let i=0;i<24;i++){
 }
 function groundHeightAt(x,z){return Math.sin(x*.018+Math.cos(z*.012))*.42+Math.cos(z*.023-x*.009)*.34+Math.sin(x*.075+z*.032)*.035+Math.cos(z*.062-x*.041)*.028;}
 function updateBlindGeometry(){
- const depth=.18+blind/100*1.52, floorRadius=1.82, edgeRadius=5.15;
+ const depth=.18+blind/100*1.68, wallExtra=.58, floorRadius=1.82, edgeRadius=5.15;
  const centerHeight=groundHeightAt(blindMesh.position.x,blindMesh.position.z);
- pitFloor.position.y=-depth+.025;pitWall.scale.y=depth;pitWall.position.y=-depth/2;
+ pitFloor.position.y=-depth+.025;pitWall.scale.y=depth+wallExtra;pitWall.position.y=(wallExtra-depth)/2;
  pitRim.position.y=.035;
  const growth=blind/100;
- for(const mound of bermMounds){const s=.12+growth*.88;mound.mesh.scale.set(mound.sx*s,mound.sy*s,mound.sz*s);mound.mesh.position.y=mound.sy*s*.42;}
+ for(const mound of bermMounds){const s=.12+growth*.88;mound.mesh.scale.set(mound.sx*s,mound.sy*s*1.32,mound.sz*s);mound.mesh.position.y=mound.sy*s*.58;}
  for(const chunk of bermScatter){const s=growth*chunk.scale;chunk.mesh.scale.setScalar(s);}
  if(blindStarted){
   const p=groundGeo.attributes.position;
