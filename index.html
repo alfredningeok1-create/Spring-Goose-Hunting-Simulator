@@ -120,38 +120,22 @@ const shovelHandle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.25,7),n
 const shovelBlade=new THREE.Mesh(new THREE.BoxGeometry(.25,.32,.055),cargoMetalMat);shovelBlade.position.set(.98,.28,.35);shovelBlade.rotation.z=.9;tow.add(shovelBlade);
 // A fixed snow-pit blind: recessed floor, inner snow wall and raised berm.
 const blindMesh=new THREE.Group();blindMesh.visible=false;scene.add(blindMesh);
-const pitFloor=new THREE.Mesh(new THREE.CircleGeometry(2.15,64),new THREE.MeshStandardMaterial({color:0x718b9a,roughness:1}));
-pitFloor.rotation.x=-Math.PI/2;pitFloor.position.y=-.15;blindMesh.add(pitFloor);
-const pitWall=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.35,1,64,1,true),new THREE.MeshStandardMaterial({color:0xdce8ef,roughness:1,side:THREE.DoubleSide}));
-pitWall.position.y=-.5;blindMesh.add(pitWall);
-const pitRim=new THREE.Mesh(new THREE.TorusGeometry(2.45,.28,12,72),new THREE.MeshStandardMaterial({color:0xe5eef4,roughness:1}));
-pitRim.rotation.x=Math.PI/2;pitRim.position.y=.06;blindMesh.add(pitRim);
-const pitSnowLumpMat=new THREE.MeshStandardMaterial({color:0xf3f7fa,roughness:1});
-for(let i=0;i<18;i++){const a=i/18*Math.PI*2,lump=new THREE.Mesh(new THREE.SphereGeometry(.48,10,8),pitSnowLumpMat);lump.scale.set(1,.48,.8);lump.position.set(Math.cos(a)*2.12,.04,Math.sin(a)*2.12);blindMesh.add(lump)}
-// Uneven spoil berm built from individual snow mounds around the pit.
+const pitFloor=new THREE.Mesh(new THREE.BoxGeometry(6.8,.12,6.8),new THREE.MeshStandardMaterial({color:0x879eaa,roughness:1}));pitFloor.position.y=-.3;blindMesh.add(pitFloor);
+const pitWallMat=new THREE.MeshStandardMaterial({color:0xdce8ef,roughness:1,side:THREE.DoubleSide});
+const pitWalls=[];
+for(const side of [{x:0,z:-3.45,ry:0},{x:0,z:3.45,ry:0},{x:-3.45,z:0,ry:Math.PI/2},{x:3.45,z:0,ry:Math.PI/2}]){const wall=new THREE.Mesh(new THREE.BoxGeometry(6.9,1,.35),pitWallMat);wall.position.set(side.x,-.5,side.z);wall.rotation.y=side.ry;blindMesh.add(wall);pitWalls.push(wall)}
+const pitRim=new THREE.Mesh(new THREE.BoxGeometry(7.35,.28,7.35),new THREE.MeshStandardMaterial({color:0xe5eef4,roughness:1}));pitRim.position.y=.02;blindMesh.add(pitRim);
+const seatWood=new THREE.MeshStandardMaterial({color:0x76583e,roughness:.9}),seatTopMat=new THREE.MeshStandardMaterial({color:0x92704e,roughness:.88});
+const blindSeats=new THREE.Group();blindMesh.add(blindSeats);
+for(let i=0;i<4;i++){const seat=new THREE.Group();const top=new THREE.Mesh(new THREE.BoxGeometry(1.15,.16,.72),seatTopMat);top.position.y=0;seat.add(top);for(const x of [-.43,.43])for(const z of [-.23,.23]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.1,.48,.1),seatWood);leg.position.set(x,-.29,z);seat.add(leg)}const brace=new THREE.Mesh(new THREE.BoxGeometry(.9,.1,.52),seatWood);brace.position.y=-.28;seat.add(brace);const a=i*Math.PI/2;seat.position.set(Math.sin(a)*2.05,-.25,Math.cos(a)*2.05);seat.rotation.y=a+Math.PI;blindSeats.add(seat)}
+// Snow spoil is piled around the square excavation, leaving a clear entrance side.
 const spoilBerm=new THREE.Group();blindMesh.add(spoilBerm);
 const bermMounds=[];
 const bermColors=[0xf4f8fb,0xeaf2f7,0xf8fafc];
-for(let i=0;i<36;i++){
- const a=i/36*Math.PI*2+(Math.random()-.5)*.12;
- const radius=2.45+Math.random()*.48;
- const mound=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),new THREE.MeshStandardMaterial({color:bermColors[i%bermColors.length],roughness:1}));
- const sx=.42+Math.random()*.38,sy=.18+Math.random()*.18,sz=.48+Math.random()*.42;
- mound.position.set(Math.cos(a)*radius,sy*.35,Math.sin(a)*radius);
- mound.scale.set(sx*.015,sy*.015,sz*.015);
- mound.rotation.y=a+(Math.random()-.5)*.6;
- spoilBerm.add(mound);bermMounds.push({mesh:mound,sx,sy,sz,phase:Math.random()*.5});
-}
-const snowBurstMat=new THREE.MeshStandardMaterial({color:0xf4f8fb,roughness:1});
-const bermScatter=[];
-for(let i=0;i<24;i++){
- const a=Math.random()*Math.PI*2,r=2.8+Math.random()*.8;
- const chunk=new THREE.Mesh(new THREE.IcosahedronGeometry(.22+Math.random()*.16,1),snowBurstMat);
- chunk.position.set(Math.cos(a)*r,.035,Math.sin(a)*r);
- chunk.scale.set(.01,.01,.01);chunk.rotation.set(Math.random(),Math.random(),Math.random());
- spoilBerm.add(chunk);bermScatter.push({mesh:chunk,scale:.35+Math.random()*.65});
-}
-function updateBlindGeometry(){const depth=.25+blind/100*1.35;pitFloor.position.y=-depth;pitWall.scale.y=depth;pitWall.position.y=-depth/2;pitRim.position.y=.04;const growth=blind/100;for(const mound of bermMounds){const s=.12+growth*.88;mound.mesh.scale.set(mound.sx*s,mound.sy*s,mound.sz*s);mound.mesh.position.y=mound.sy*s*.42;}for(const chunk of bermScatter){const s=growth*chunk.scale;chunk.mesh.scale.setScalar(s);}if(blindStarted){const p=groundGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i),dist=Math.hypot(x-blindMesh.position.x,z-blindMesh.position.z);const t=THREE.MathUtils.clamp(dist/4.8,0,1),smooth=t*t*(3-2*t);const bowl=1-smooth;p.setZ(i,groundBaseHeights[i]-depth*bowl);}p.needsUpdate=true;groundGeo.computeVertexNormals();ground.computeBoundingSphere();}}
+for(let i=0;i<40;i++){const side=i%4,t=(Math.random()-.5)*6.8;const x=side===0?t:side===1?t:side===2?-3.8:3.8;const z=side===0?-3.8:side===1?3.8:t;const mound=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),new THREE.MeshStandardMaterial({color:bermColors[i%3],roughness:1}));const sx=.35+Math.random()*.35,sy=.16+Math.random()*.16,sz=.4+Math.random()*.35;mound.position.set(x,.04,z);mound.scale.set(.01,.01,.01);spoilBerm.add(mound);bermMounds.push({mesh:mound,sx,sy,sz})}
+const snowBurstMat=new THREE.MeshStandardMaterial({color:0xf4f8fb,roughness:1}),bermScatter=[];
+for(let i=0;i<24;i++){const chunk=new THREE.Mesh(new THREE.IcosahedronGeometry(.22+Math.random()*.16,1),snowBurstMat);chunk.position.set((Math.random()-.5)*8,.035,(Math.random()-.5)*8);chunk.scale.set(.01,.01,.01);spoilBerm.add(chunk);bermScatter.push({mesh:chunk,scale:.35+Math.random()*.65})}
+function updateBlindGeometry(){const depth=.25+blind/100*1.45;pitFloor.position.y=-depth;for(const wall of pitWalls){wall.scale.y=depth;wall.position.y=-depth/2;}for(const seat of blindSeats.children){seat.position.y=-depth+.58;}const growth=blind/100;for(const mound of bermMounds){const k=.12+growth*.88;mound.mesh.scale.set(mound.sx*k,mound.sy*k,mound.sz*k);mound.mesh.position.y=mound.sy*k*.4;}for(const chunk of bermScatter){chunk.mesh.scale.setScalar(growth*chunk.scale);}if(blindStarted){const p=groundGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=-p.getY(i),dx=Math.abs(x-blindMesh.position.x),dz=Math.abs(z-blindMesh.position.z),edge=Math.max(dx,dz);const t=THREE.MathUtils.clamp((edge-3.25)/1.8,0,1),smooth=t*t*(3-2*t);p.setZ(i,groundBaseHeights[i]-depth*(1-smooth));}p.needsUpdate=true;groundGeo.computeVertexNormals();ground.computeBoundingSphere();}}
 // First-person shovel prop with a pivot so the blade swings through a digging arc.
 const shovelTool=new THREE.Group();const shovelPivot=new THREE.Group();shovelTool.add(shovelPivot);
 const woodGrip=new THREE.MeshStandardMaterial({color:0x806044,roughness:.85}),steelBlade=new THREE.MeshStandardMaterial({color:0x87959d,metalness:.72,roughness:.34});
