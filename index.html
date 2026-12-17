@@ -53,14 +53,14 @@ function makeSnowmobile(){const g=new THREE.Group();const red=new THREE.MeshStan
 const sled=makeSnowmobile();sled.position.set(4,0,16);scene.add(sled);
 const tow=new THREE.Group();const tub=new THREE.Mesh(new THREE.BoxGeometry(1.5,.35,2.2),new THREE.MeshStandardMaterial({color:0x303b43,roughness:.7}));tub.position.y=.28;tow.add(tub);for(const x of [-.55,.55]){const runner=new THREE.Mesh(new THREE.BoxGeometry(.12,.1,2.4),new THREE.MeshStandardMaterial({color:0xd5e0e6,metalness:.5}));runner.position.set(x,.08,0);tow.add(runner)}tow.position.set(4,0,19);scene.add(tow);
 // Hunting gear secured in the equipment sled: storage boxes, fuel can and spare decoys.
-const cargoBoxMat=new THREE.MeshStandardMaterial({color:0x59656a,roughness:.85}),strapMat=new THREE.MeshStandardMaterial({color:0x252b2d,roughness:.9}),fuelMat=new THREE.MeshStandardMaterial({color:0x9b392b,roughness:.65});
+const cargoBoxMat=new THREE.MeshStandardMaterial({color:0x59656a,roughness:.85}),strapMat=new THREE.MeshStandardMaterial({color:0x252b2d,roughness:.9}),fuelMat=new THREE.MeshStandardMaterial({color:0x9b392b,roughness:.65}),cargoMetalMat=new THREE.MeshStandardMaterial({color:0x87949b,metalness:.78,roughness:.28});
 const gearBox=new THREE.Mesh(new THREE.BoxGeometry(.72,.48,.72),cargoBoxMat);gearBox.position.set(-.28,.72,-.25);tow.add(gearBox);
 const fuelCan=new THREE.Mesh(new THREE.BoxGeometry(.32,.52,.24),fuelMat);fuelCan.position.set(.38,.72,.35);tow.add(fuelCan);
-const fuelCap=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.04,10),metal);fuelCap.position.set(.38,1,.35);tow.add(fuelCap);
+const fuelCap=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.04,10),cargoMetalMat);fuelCap.position.set(.38,1,.35);tow.add(fuelCap);
 const strap=new THREE.Mesh(new THREE.BoxGeometry(1.18,.055,1.55),strapMat);strap.position.set(0,1.01,0);tow.add(strap);
 for(let i=0;i<3;i++){const spare=gooseModel(.48);spare.position.set(-.35+i*.34,.78,-.68);spare.rotation.x=-Math.PI/2;spare.rotation.y=Math.PI/2;tow.add(spare)}
 const shovelHandle=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.25,7),new THREE.MeshStandardMaterial({color:0x806344}));shovelHandle.position.set(.48,.78,-.15);shovelHandle.rotation.z=.9;tow.add(shovelHandle);
-const shovelBlade=new THREE.Mesh(new THREE.BoxGeometry(.25,.32,.055),metal);shovelBlade.position.set(.98,.28,.35);shovelBlade.rotation.z=.9;tow.add(shovelBlade);
+const shovelBlade=new THREE.Mesh(new THREE.BoxGeometry(.25,.32,.055),cargoMetalMat);shovelBlade.position.set(.98,.28,.35);shovelBlade.rotation.z=.9;tow.add(shovelBlade);
 // A fixed snow-pit blind: recessed floor, inner snow wall and raised berm.
 const blindMesh=new THREE.Group();blindMesh.visible=false;scene.add(blindMesh);
 const pitFloor=new THREE.Mesh(new THREE.CircleGeometry(1.75,48),new THREE.MeshStandardMaterial({color:0x8babbc,roughness:1}));
@@ -85,6 +85,7 @@ for(let i=0;i<36;i++){
  mound.rotation.y=a+(Math.random()-.5)*.6;
  spoilBerm.add(mound);bermMounds.push({mesh:mound,sx,sy,sz,phase:Math.random()*.5});
 }
+const snowBurstMat=new THREE.MeshStandardMaterial({color:0xf4f8fb,roughness:1});
 const bermScatter=[];
 for(let i=0;i<24;i++){
  const a=Math.random()*Math.PI*2,r=2.8+Math.random()*.8;
@@ -102,7 +103,6 @@ const grip=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.22,9),woodGrip);
 const blade=new THREE.Mesh(new THREE.BoxGeometry(.27,.34,.045),steelBlade);blade.position.set(0,-.57,.015);blade.rotation.x=-.12;shovelPivot.add(blade);
 shovelTool.position.set(.48,-.38,-.72);shovelTool.rotation.set(-.2,-.18,-.18);camera.add(shovelTool);shovelTool.visible=false;
 let shovelSwing=0,shovelAnimating=false,lastShovelDig=0;
-const snowBurstMat=new THREE.MeshStandardMaterial({color:0xf4f8fb,roughness:1});
 const snowParticles=[];
 function throwSnow(){for(let i=0;i<9;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.055+Math.random()*.07,6,5),snowBurstMat);p.position.set(player.x+(Math.random()-.5)*.65,.15+Math.random()*.2,player.z-.9+(Math.random()-.5)*.5);p.userData.velocity=new THREE.Vector3((Math.random()-.5)*2.6,.9+Math.random()*2.2,-1.2-Math.random()*1.8);p.userData.life=.65+Math.random()*.35;scene.add(p);snowParticles.push(p)}}
 function animateShovel(){if(shovelAnimating)return;shovelAnimating=true;shovelSwing=0;}
